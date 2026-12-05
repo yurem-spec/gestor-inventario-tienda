@@ -158,12 +158,15 @@ export const registrarVenta = async (usuario_id, productos, observacion) => {
             detalles
         };
 
-    } catch (error) {
+    }catch (error) {
         // Revertir todos los cambios ante cualquier error
         try {
             await conexion.rollback();
         } catch (errorRollback) {
-            throw new Error('Error al revertir la transacción de la venta');
+            console.error(
+                'Error al revertir la transacción:',
+                errorRollback.message
+            );
         }
 
         throw error;
