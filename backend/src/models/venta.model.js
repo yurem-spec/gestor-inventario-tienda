@@ -1,6 +1,15 @@
 
 import db from '../config/db.js';
 
+// Error controlado para reglas de negocio de ventas
+class ErrorVenta extends Error {
+    constructor(mensaje) {
+        super(mensaje);
+        this.name = 'ErrorVenta';
+        this.codigo = 'ERROR_VENTA';
+    }
+}
+
 // Registrar una venta y descontar el stock
 export const registrarVenta = async (usuario_id, productos, observacion) => {
     const conexion = await db.getConnection();
@@ -17,12 +26,12 @@ export const registrarVenta = async (usuario_id, productos, observacion) => {
         `, [usuario_id]);
 
         if (usuarios.length === 0) {
-            throw new Error('El usuario no existe o está inactivo');
+            throw new ErrorVenta('El usuario no existe o está inactivo');
         }
 
         // Validar que existan productos
         if (!Array.isArray(productos) || productos.length === 0) {
-            throw new Error('La venta debe contener al menos un producto');
+            throw new ErrorVenta('La venta debe contener al menos un producto');
         }
 
         // Agrupar productos repetidos
@@ -36,7 +45,7 @@ export const registrarVenta = async (usuario_id, productos, observacion) => {
                 !Number.isInteger(item.cantidad) ||
                 item.cantidad <= 0
             ) {
-                throw new Error('Los productos deben tener un ID válido y una cantidad mayor a cero');
+                throw new ErrorVenta('Los productos deben tener un ID válido y una cantidad mayor a cero');
             }
 
             const cantidadActual =
@@ -45,7 +54,7 @@ export const registrarVenta = async (usuario_id, productos, observacion) => {
             const nuevaCantidad = cantidadActual + item.cantidad;
 
             if (!Number.isSafeInteger(nuevaCantidad)) {
-                throw new Error('La cantidad solicitada es demasiado grande');
+                throw new ErrorVenta('La cantidad solicitada es demasiado grande');
             }
 
             productosAgrupados.set(item.producto_id, nuevaCantidad);
@@ -64,14 +73,14 @@ export const registrarVenta = async (usuario_id, productos, observacion) => {
             `, [producto_id]);
 
             if (rows.length === 0) {
-                throw new Error(`El producto ${producto_id} no existe o está inactivo`);
+                throw new ErrorVenta(`El producto ${producto_id} no existe o está inactivo`);
             }
 
             const producto = rows[0];
             const stockDisponible = Number(producto.stock);
 
             if (stockDisponible < cantidad) {
-                throw new Error(`Stock insuficiente para ${producto.nombre}. Disponible: ${stockDisponible}`);
+                throw new ErrorVenta(`Stock insuficiente para ${producto.nombre}. Disponible: ${stockDisponible}`);
             }
 
             // Calcular precio en centavos
@@ -83,19 +92,19 @@ export const registrarVenta = async (usuario_id, productos, observacion) => {
                 !Number.isSafeInteger(precioCentavos) ||
                 precioCentavos <= 0
             ) {
-                throw new Error(`El precio de ${producto.nombre} no es válido`);
+                throw new ErrorVenta(`El precio de ${producto.nombre} no es válido`);
             }
 
             const subtotalCentavos = precioCentavos * cantidad;
 
             if (!Number.isSafeInteger(subtotalCentavos)) {
-                throw new Error('El subtotal de la venta es demasiado grande');
+                throw new ErrorVenta('El subtotal de la venta es demasiado grande');
             }
 
             totalCentavos += subtotalCentavos;
 
             if (!Number.isSafeInteger(totalCentavos)) {
-                throw new Error('El total de la venta es demasiado grande');
+                throw new ErrorVenta('El total de la venta es demasiado grande');
             }
 
             detalles.push({
