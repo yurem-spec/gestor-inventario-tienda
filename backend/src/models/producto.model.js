@@ -1,23 +1,28 @@
 import pool from '../config/db.js';
 
 const ProductoModel = {
-  async findAll({ q, categoriaId } = {}) {
+  async findAll({ q = '', categoriaId = null, incluirInactivos = false } = {}) {
     let sql = `
       SELECT
         p.id, p.codigo, p.nombre, p.descripcion, p.categoria_id,
         c.nombre AS categoria_nombre,
         p.precio_compra, p.precio_venta, p.stock, p.stock_minimo,
         p.estado, p.creado_en, p.actualizado_en,
-        (p.stock <= p.stock_minimo) AS stock_bajo
+        (p.estado = 'activo' AND p.stock <= p.stock_minimo) AS stock_bajo
       FROM productos p
       INNER JOIN categorias c ON p.categoria_id = c.id
       WHERE 1=1
     `;
     const params = [];
 
-    if (q) {
+    if (!incluirInactivos) {
+      sql += " AND p.estado = 'activo'";
+    }
+
+    if (q && typeof q === 'string' && q.trim()) {
       sql += ' AND (p.nombre LIKE ? OR p.codigo LIKE ?)';
-      params.push(`%${q}%`, `%${q}%`);
+      const term = `%${q.trim()}%`;
+      params.push(term, term);
     }
 
     if (categoriaId) {
@@ -37,7 +42,7 @@ const ProductoModel = {
         c.nombre AS categoria_nombre,
         p.precio_compra, p.precio_venta, p.stock, p.stock_minimo,
         p.estado, p.creado_en, p.actualizado_en,
-        (p.stock <= p.stock_minimo) AS stock_bajo
+        (p.estado = 'activo' AND p.stock <= p.stock_minimo) AS stock_bajo
        FROM productos p
        INNER JOIN categorias c ON p.categoria_id = c.id
        WHERE p.id = ?`,
@@ -55,7 +60,7 @@ const ProductoModel = {
         p.estado
        FROM productos p
        INNER JOIN categorias c ON p.categoria_id = c.id
-       WHERE p.estado = 'activo' AND p.stock <= p.stock_minimo
+       WHERE p.estado = 'activo' AND c.estado = 'activo' AND p.stock <= p.stock_minimo
        ORDER BY p.stock ASC, p.nombre ASC`
     );
     return rows;
@@ -67,30 +72,28 @@ const ProductoModel = {
       nombre,
       descripcion = null,
       categoria_id,
-      precio_compra = 0,
+      precio_compra,
       precio_venta,
-      stock = 0,
-      stock_minimo = 5,
-      estado = 'activo'
+      stock_minimo
     } = data;
+
+    const [categorias] = await pool.query(
+      "SELECT id, estado FROM categorias WHERE id = ?",
+      [categoria_id]
+    );
+    if (categorias.length === 0 || categorias[0].estado !== 'activo') {
+      return { status: 'invalid_category' };
+    }
 
     const [result] = await pool.query(
       `INSERT INTO productos
         (codigo, nombre, descripcion, categoria_id, precio_compra, precio_venta, stock, stock_minimo, estado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        codigo.trim(),
-        nombre.trim(),
-        descripcion,
-        categoria_id,
-        precio_compra,
-        precio_venta,
-        stock,
-        stock_minimo,
-        estado
-      ]
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, 'activo')`,
+      [codigo, nombre, descripcion, categoria_id, precio_compra, precio_venta, stock_minimo]
     );
-    return this.findById(result.insertId);
+
+    const creado = await this.findById(result.insertId);
+    return { status: 'ok', data: creado };
   },
 
   async update(id, data) {
@@ -101,36 +104,76 @@ const ProductoModel = {
       categoria_id,
       precio_compra,
       precio_venta,
-      stock,
       stock_minimo,
-      estado = 'activo'
+      estado
     } = data;
 
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      const [actuales] = await connection.query(
+        'SELECT id, estado FROM productos WHERE id = ? FOR UPDATE',
+        [id]
+      );
+      if (actuales.length === 0) {
+        await connection.rollback();
+        return { status: 'not_found' };
+      }
+
+      const [categorias] = await connection.query(
+        'SELECT id, estado FROM categorias WHERE id = ?',
+        [categoria_id]
+      );
+      if (categorias.length === 0 || categorias[0].estado !== 'activo') {
+        await connection.rollback();
+        return { status: 'invalid_category' };
+      }
+
+      const nuevoEstado = estado || actuales[0].estado;
+
+      await connection.query(
+        `UPDATE productos
+         SET codigo = ?, nombre = ?, descripcion = ?, categoria_id = ?,
+             precio_compra = ?, precio_venta = ?, stock_minimo = ?, estado = ?
+         WHERE id = ?`,
+        [codigo, nombre, descripcion, categoria_id, precio_compra, precio_venta, stock_minimo, nuevoEstado, id]
+      );
+
+      const [rows] = await connection.query(
+        `SELECT
+          p.id, p.codigo, p.nombre, p.descripcion, p.categoria_id,
+          c.nombre AS categoria_nombre,
+          p.precio_compra, p.precio_venta, p.stock, p.stock_minimo,
+          p.estado, p.creado_en, p.actualizado_en,
+          (p.estado = 'activo' AND p.stock <= p.stock_minimo) AS stock_bajo
+         FROM productos p
+         INNER JOIN categorias c ON p.categoria_id = c.id
+         WHERE p.id = ?`,
+        [id]
+      );
+
+      await connection.commit();
+      return { status: 'ok', data: rows[0] };
+    } catch (error) {
+      try {
+        await connection.rollback();
+      } catch (_) {
+        // Evitar ocultar el error original
+      }
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
+  async deactivate(id) {
     const [result] = await pool.query(
-      `UPDATE productos
-       SET codigo = ?, nombre = ?, descripcion = ?, categoria_id = ?,
-           precio_compra = ?, precio_venta = ?, stock = ?, stock_minimo = ?, estado = ?
-       WHERE id = ?`,
-      [
-        codigo.trim(),
-        nombre.trim(),
-        descripcion,
-        categoria_id,
-        precio_compra,
-        precio_venta,
-        stock,
-        stock_minimo,
-        estado,
-        id
-      ]
+      "UPDATE productos SET estado = 'inactivo' WHERE id = ?",
+      [id]
     );
     if (result.affectedRows === 0) return null;
     return this.findById(id);
-  },
-
-  async remove(id) {
-    const [result] = await pool.query('DELETE FROM productos WHERE id = ?', [id]);
-    return result.affectedRows > 0;
   }
 };
 
