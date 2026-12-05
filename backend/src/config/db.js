@@ -1,6 +1,8 @@
 
-const mysql = require('mysql2/promise');
-require('dotenv').config();
+import mysql from 'mysql2/promise';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const db = mysql.createPool({
     host: process.env.DB_HOST,
@@ -14,4 +16,4 @@ const db = mysql.createPool({
     allowPublicKeyRetrieval: true
 });
 
-module.exports = db;
+export default db;
