@@ -3,10 +3,10 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
+// Importar rutas
 import usuarioRoutes from './routes/usuario.routes.js';
 import authRoutes from './routes/auth.routes.js';
-import verificarToken from './middleware/auth.middleware.js';
-import verificarRol from './middleware/role.middleware.js';
+import ventaRoutes from './routes/venta.routes.js';
 
 dotenv.config();
 
@@ -18,20 +18,22 @@ app.use(express.json());
 
 // Ruta principal
 app.get('/', (req, res) => {
-    res.send('API del Gestor de Inventario funcionando correctamente');
-});
-
-// Ruta protegida: solo administradores
-app.get('/api/prueba-admin', verificarToken, verificarRol(1), (req, res) => {
     res.json({
-        mensaje: 'Acceso autorizado para administrador',
-        usuario: req.usuario
+        mensaje: 'API del Gestor de Inventario funcionando correctamente'
     });
 });
 
-// Rutas
+// Rutas del sistema
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/ventas', ventaRoutes);
+
+// Ruta para endpoints no encontrados
+app.use((req, res) => {
+    res.status(404).json({
+        mensaje: 'La ruta solicitada no existe'
+    });
+});
 
 // Servidor
 const PORT = process.env.PORT || 3000;
