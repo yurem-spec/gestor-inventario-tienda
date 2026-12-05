@@ -71,6 +71,7 @@ export const actualizarUsuario = async (id, usuario) => {
     return resultado.affectedRows;
 };
 
+
 // Desactivar usuario
 export const desactivarUsuario = async (id) => {
     const [resultado] = await db.query(`
@@ -98,6 +99,7 @@ export const buscarUsuarioPorEmail = async (email) => {
         FROM usuarios u
         INNER JOIN roles r ON u.rol_id = r.id
         WHERE u.email = ?
+        LIMIT 1
     `, [email]);
 
     return rows[0];
