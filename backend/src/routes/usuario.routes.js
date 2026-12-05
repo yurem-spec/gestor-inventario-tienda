@@ -22,7 +22,7 @@ router.use(verificarToken, verificarRol(1));
 
 // Validar ID
 const validarId = (id) => {
-    return /^\d+$/.test(id) && Number(id) > 0;
+    return /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0;
 };
 
 // Validar correo electrónico
@@ -36,12 +36,13 @@ router.get('/', async (req, res) => {
     try {
         const usuarios = await listarUsuarios();
 
-        res.json(usuarios);
+        return res.json(usuarios);
 
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al listar usuarios',
-            error: error.message
+        console.error('Error al listar usuarios:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al listar usuarios'
         });
     }
 });
@@ -65,12 +66,13 @@ router.get('/:id', async (req, res) => {
             });
         }
 
-        res.json(resultado);
+        return res.json(resultado);
 
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al buscar usuario',
-            error: error.message
+        console.error('Error al buscar usuario:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al buscar usuario'
         });
     }
 });
@@ -78,6 +80,12 @@ router.get('/:id', async (req, res) => {
 // POST: Registrar usuario
 router.post('/', async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+            return res.status(400).json({
+                mensaje: 'El cuerpo de la solicitud no es válido'
+            });
+        }
+
         const { nombre, apellido, email, password, rol_id } = req.body;
 
         // Validar campos obligatorios
@@ -166,15 +174,16 @@ router.post('/', async (req, res) => {
             rol_id: rol.id
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             mensaje: 'Usuario registrado correctamente',
             id
         });
 
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al registrar usuario',
-            error: error.message
+        console.error('Error al registrar usuario:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al registrar usuario'
         });
     }
 });
@@ -183,7 +192,6 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const { nombre, apellido, email, rol_id } = req.body;
 
         // Validar ID
         if (!validarId(id)) {
@@ -191,6 +199,15 @@ router.put('/:id', async (req, res) => {
                 mensaje: 'ID inválido'
             });
         }
+
+        // Validar cuerpo de la solicitud
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+            return res.status(400).json({
+                mensaje: 'El cuerpo de la solicitud no es válido'
+            });
+        }
+
+        const { nombre, apellido, email, rol_id } = req.body;
 
         // Validar campos obligatorios
         if (
@@ -271,7 +288,7 @@ router.put('/:id', async (req, res) => {
             nombre: nombreLimpio,
             apellido: apellidoLimpio,
             email: emailLimpio,
-            rol_id
+            rol_id: rol.id
         });
 
         if (!resultado) {
@@ -280,14 +297,15 @@ router.put('/:id', async (req, res) => {
             });
         }
 
-        res.json({
+        return res.json({
             mensaje: 'Usuario actualizado correctamente'
         });
 
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al actualizar usuario',
-            error: error.message
+        console.error('Error al actualizar usuario:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al actualizar usuario'
         });
     }
 });
@@ -304,6 +322,13 @@ router.patch('/:id/desactivar', async (req, res) => {
             });
         }
 
+        // Evitar que el administrador desactive su propia cuenta
+        if (Number(id) === Number(req.usuario.id)) {
+            return res.status(409).json({
+                mensaje: 'No puedes desactivar tu propia cuenta'
+            });
+        }
+
         // Desactivar usuario
         const resultado = await desactivarUsuario(id);
 
@@ -313,19 +338,20 @@ router.patch('/:id/desactivar', async (req, res) => {
             });
         }
 
-        res.json({
+        return res.json({
             mensaje: 'Usuario desactivado correctamente'
         });
 
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al desactivar usuario',
-            error: error.message
+        console.error('Error al desactivar usuario:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al desactivar usuario'
         });
     }
 });
 
-// Reactivar usuario
+// PATCH: Reactivar usuario
 router.patch('/:id/activar', async (req, res) => {
     try {
         const { id } = req.params;
