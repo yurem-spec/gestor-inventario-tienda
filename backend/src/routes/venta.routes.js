@@ -20,6 +20,18 @@ const validarId = (id) => {
 // Registrar una venta
 router.post('/', verificarToken, verificarRol(1, 2), async (req, res) => {
     try {
+
+        // Validar cuerpo de la solicitud
+        if (
+            !req.body ||
+            typeof req.body !== 'object' ||
+            Array.isArray(req.body)
+        ) {
+            return res.status(400).json({
+                mensaje: 'El cuerpo de la solicitud no es válido'
+            });
+        }
+
         const { productos, observacion } = req.body;
 
         // Validar productos
@@ -70,13 +82,7 @@ router.post('/', verificarToken, verificarRol(1, 2), async (req, res) => {
     } catch (error) {
         console.error('Error al registrar venta:', error.message);
 
-        if (
-            error.message.includes('no existe') ||
-            error.message.includes('inactivo') ||
-            error.message.includes('Stock insuficiente') ||
-            error.message.includes('cantidad') ||
-            error.message.includes('precio')
-        ) {
+        if (error.codigo === 'ERROR_VENTA') {
             return res.status(400).json({
                 mensaje: error.message
             });
