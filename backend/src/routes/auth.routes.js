@@ -86,7 +86,7 @@ router.post('/login', async (req, res) => {
             },
             process.env.JWT_SECRET,
             {
-                expiresIn: '8h'
+                expiresIn: process.env.JWT_EXPIRES_IN || '8h'
             }
         );
 
