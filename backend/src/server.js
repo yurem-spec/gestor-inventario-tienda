@@ -2,6 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
 import pool from './config/db.js';
+import categoriaRoutes from './routes/categoria.routes.js';
+import productoRoutes from './routes/producto.routes.js';
+import entradaRoutes from './routes/entrada.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,6 +21,9 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+app.use('/api/categorias', categoriaRoutes);
+app.use('/api/productos', productoRoutes);
+app.use('/api/entradas', entradaRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
