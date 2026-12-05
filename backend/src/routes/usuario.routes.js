@@ -1,6 +1,8 @@
 
 import express from 'express';
 import bcrypt from 'bcryptjs';
+import verificarToken from '../middleware/auth.middleware.js';
+import verificarRol from '../middleware/role.middleware.js';
 
 import {
     listarUsuarios,
@@ -8,11 +10,15 @@ import {
     registrarUsuario,
     actualizarUsuario,
     desactivarUsuario,
+    reactivarUsuario,
     buscarUsuarioPorEmail,
     buscarRolPorId
 } from '../models/usuario.model.js';
 
 const router = express.Router();
+
+// Proteger todas las rutas de usuarios: solo Administrador
+router.use(verificarToken, verificarRol(1));
 
 // Validar ID
 const validarId = (id) => {
@@ -315,6 +321,56 @@ router.patch('/:id/desactivar', async (req, res) => {
         res.status(500).json({
             mensaje: 'Error al desactivar usuario',
             error: error.message
+        });
+    }
+});
+
+// Reactivar usuario
+router.patch('/:id/activar', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Validar ID
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensaje: 'El ID del usuario no es válido'
+            });
+        }
+
+        // Buscar usuario
+        const usuario = await buscarUsuarioPorId(id);
+
+        if (!usuario) {
+            return res.status(404).json({
+                mensaje: 'El usuario no existe'
+            });
+        }
+
+        // Verificar si ya está activo
+        if (usuario.estado === 'activo') {
+            return res.status(409).json({
+                mensaje: 'El usuario ya se encuentra activo'
+            });
+        }
+
+        // Reactivar usuario
+        const resultado = await reactivarUsuario(id);
+
+        if (resultado === 0) {
+            return res.status(409).json({
+                mensaje: 'No se pudo reactivar el usuario'
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: 'Usuario reactivado correctamente'
+        });
+
+    } catch (error) {
+        console.error('Error al reactivar usuario:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al reactivar el usuario'
         });
     }
 });
