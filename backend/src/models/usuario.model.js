@@ -102,3 +102,14 @@ export const buscarUsuarioPorEmail = async (email) => {
 
     return rows[0];
 };
+
+// Buscar rol por ID
+export const buscarRolPorId = async (id) => {
+    const [rows] = await db.query(`
+        SELECT id, nombre
+        FROM roles
+        WHERE id = ?
+    `, [id]);
+
+    return rows[0];
+};
