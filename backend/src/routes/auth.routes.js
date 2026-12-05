@@ -7,9 +7,21 @@ import { buscarUsuarioPorEmail } from '../models/auth.model.js';
 
 const router = express.Router();
 
-// POST: Iniciar sesion
+// POST: Iniciar sesión
 router.post('/login', async (req, res) => {
     try {
+
+        // Validar cuerpo de la solicitud
+        if (
+            !req.body ||
+            typeof req.body !== 'object' ||
+            Array.isArray(req.body)
+        ) {
+            return res.status(400).json({
+                mensaje: 'El cuerpo de la solicitud no es válido'
+            });
+        }
+
         const { identificador, password } = req.body;
 
         // Validar campos obligatorios
@@ -55,6 +67,15 @@ router.post('/login', async (req, res) => {
             });
         }
 
+        // Verificar configuración de JWT
+        if (!process.env.JWT_SECRET) {
+            console.error('JWT_SECRET no está configurado');
+
+            return res.status(500).json({
+                mensaje: 'Error interno de autenticación'
+            });
+        }
+
         // Generar token JWT
         const token = jwt.sign(
             {
@@ -70,8 +91,8 @@ router.post('/login', async (req, res) => {
         );
 
         // Responder al cliente
-        res.json({
-            mensaje: 'Inicio de sesion exitoso',
+        return res.json({
+            mensaje: 'Inicio de sesión exitoso',
             token,
             usuario: {
                 id: usuario.id,
@@ -84,9 +105,10 @@ router.post('/login', async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al iniciar sesion',
-            error: error.message
+        console.error('Error al iniciar sesión:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al iniciar sesión'
         });
     }
 });
