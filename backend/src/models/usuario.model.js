@@ -113,3 +113,15 @@ export const buscarRolPorId = async (id) => {
 
     return rows[0];
 };
+
+// Reactivar usuario
+export const reactivarUsuario = async (id) => {
+    const [resultado] = await db.query(`
+        UPDATE usuarios
+        SET estado = 'activo'
+        WHERE id = ?
+          AND estado = 'inactivo'
+    `, [id]);
+
+    return resultado.affectedRows;
+};
