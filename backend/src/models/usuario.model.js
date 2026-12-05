@@ -1,8 +1,8 @@
 
-const db = require('../config/db');
+import db from '../config/db.js';
 
 // Listar usuarios
-const listarUsuarios = async () => {
+export const listarUsuarios = async () => {
     const [rows] = await db.query(`
         SELECT
             u.id,
@@ -22,7 +22,7 @@ const listarUsuarios = async () => {
 };
 
 // Buscar usuario por ID
-const buscarUsuarioPorId = async (id) => {
+export const buscarUsuarioPorId = async (id) => {
     const [rows] = await db.query(`
         SELECT
             u.id,
@@ -42,14 +42,8 @@ const buscarUsuarioPorId = async (id) => {
 };
 
 // Registrar usuario
-const registrarUsuario = async (usuario) => {
-    const {
-        nombre,
-        apellido,
-        email,
-        password,
-        rol_id
-    } = usuario;
+export const registrarUsuario = async (usuario) => {
+    const { nombre, apellido, email, password, rol_id } = usuario;
 
     const [resultado] = await db.query(`
         INSERT INTO usuarios
@@ -61,13 +55,8 @@ const registrarUsuario = async (usuario) => {
 };
 
 // Actualizar usuario
-const actualizarUsuario = async (id, usuario) => {
-    const {
-        nombre,
-        apellido,
-        email,
-        rol_id
-    } = usuario;
+export const actualizarUsuario = async (id, usuario) => {
+    const { nombre, apellido, email, rol_id } = usuario;
 
     const [resultado] = await db.query(`
         UPDATE usuarios
@@ -83,7 +72,7 @@ const actualizarUsuario = async (id, usuario) => {
 };
 
 // Desactivar usuario
-const desactivarUsuario = async (id) => {
+export const desactivarUsuario = async (id) => {
     const [resultado] = await db.query(`
         UPDATE usuarios
         SET estado = 'inactivo'
@@ -95,7 +84,7 @@ const desactivarUsuario = async (id) => {
 };
 
 // Buscar usuario por correo electrónico
-const buscarUsuarioPorEmail = async (email) => {
+export const buscarUsuarioPorEmail = async (email) => {
     const [rows] = await db.query(`
         SELECT
             u.id,
@@ -112,13 +101,4 @@ const buscarUsuarioPorEmail = async (email) => {
     `, [email]);
 
     return rows[0];
-};
-
-module.exports = {
-    listarUsuarios,
-    buscarUsuarioPorId,
-    registrarUsuario,
-    actualizarUsuario,
-    desactivarUsuario,
-    buscarUsuarioPorEmail
 };
