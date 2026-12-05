@@ -1,19 +1,32 @@
-const express = require('express');
-const cors = require('cors');
-require('dotenv').config();
+import express from 'express';
+import cors from 'cors';
+import 'dotenv/config';
+import pool from './config/db.js';
 
 const app = express();
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
 
-app.get('/', (req, res) => {
-    res.send('API del Gestor de Inventario funcionando correctamente');
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, message: 'Servidor y base de datos operativos' });
+  } catch (error) {
+    res.status(500).json({ ok: false, message: 'Error de conexión a MySQL' });
+  }
 });
 
 
-const PORT = process.env.PORT || 3000;
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(err.status || 500).json({
+    ok: false,
+    message: err.message || 'Error interno del servidor'
+  });
+});
 
 app.listen(PORT, () => {
-    console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
+  console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });
