@@ -5,6 +5,15 @@ import { buscarUsuarioPorId } from '../models/usuario.model.js';
 // Middleware: verificar token JWT
 const verificarToken = async (req, res, next) => {
 
+    // Verificar configuración JWT
+    if (!process.env.JWT_SECRET) {
+        console.error('JWT_SECRET no está configurado');
+
+        return res.status(500).json({
+            mensaje: 'Error interno de autenticación'
+        });
+    }
+
     // Obtener token del encabezado
     const authorization = req.headers.authorization;
 
@@ -16,6 +25,12 @@ const verificarToken = async (req, res, next) => {
 
     const token = authorization.split(' ')[1];
 
+    if (!token) {
+        return res.status(401).json({
+            mensaje: 'Token de acceso requerido'
+        });
+    }
+
     // Verificar token
     let decoded;
 
@@ -25,6 +40,17 @@ const verificarToken = async (req, res, next) => {
     } catch (error) {
         return res.status(401).json({
             mensaje: 'Token inválido o expirado'
+        });
+    }
+
+    // Validar identificador del usuario
+    if (
+        !decoded ||
+        !Number.isSafeInteger(decoded.id) ||
+        decoded.id <= 0
+    ) {
+        return res.status(401).json({
+            mensaje: 'Token inválido'
         });
     }
 
@@ -54,7 +80,7 @@ const verificarToken = async (req, res, next) => {
             rol: usuario.rol
         };
 
-        next();
+        return next();
 
     } catch (error) {
         console.error('Error al verificar el usuario:', error.message);
