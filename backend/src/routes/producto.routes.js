@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import ProductoModel from '../models/producto.model.js';
-import { verificarToken } from '../middleware/auth.middleware.js';
-import { verificarRol } from '../middleware/role.middleware.js';
-
+import verificarToken from '../middleware/auth.middleware.js';
+import verificarRol from '../middleware/role.middleware.js';
 const router = Router();
 
 const MAX_DECIMAL_10_2 = 99999999.99;

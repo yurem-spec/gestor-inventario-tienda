@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import CategoriaModel from '../models/categoria.model.js';
-import { verificarToken } from '../middleware/auth.middleware.js';
-import { verificarRol } from '../middleware/role.middleware.js';
-
+import verificarToken from '../middleware/auth.middleware.js';
+import verificarRol from '../middleware/role.middleware.js';
 const router = Router();
 
 function esObjetoPlano(valor) {
