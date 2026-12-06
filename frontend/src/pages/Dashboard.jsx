@@ -1,10 +1,73 @@
+
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cerrarSesion, obtenerUsuario } from '../services/authService'
+import { api } from '../services/api'
 import './Dashboard.css'
+
+function obtenerLista(respuesta, claves = []) {
+  if (Array.isArray(respuesta)) return respuesta
+
+  for (const clave of claves) {
+    if (Array.isArray(respuesta?.[clave])) return respuesta[clave]
+  }
+
+  return []
+}
 
 function Dashboard() {
   const navigate = useNavigate()
   const usuario = obtenerUsuario()
+  const esAdmin =
+    Number(usuario?.rol_id) === 1 ||
+    String(usuario?.rol || '').toLowerCase() === 'administrador'
+
+  const [estadisticas, setEstadisticas] = useState({
+    productos: null,
+    stockBajo: null,
+    ventas: null,
+    usuarios: null,
+  })
+
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const cargarEstadisticas = async () => {
+      try {
+        setError('')
+
+        const peticiones = [
+          api('/productos'),
+          api('/productos/stock-bajo'),
+        ]
+
+        if (esAdmin) {
+          peticiones.push(api('/ventas'))
+          peticiones.push(api('/usuarios'))
+        }
+
+        const resultados = await Promise.all(peticiones)
+
+        const productos = obtenerLista(resultados[0], ['data', 'productos'])
+        const stockBajo = obtenerLista(resultados[1], ['data', 'productos'])
+
+        setEstadisticas({
+          productos: productos.length,
+          stockBajo: stockBajo.length,
+          ventas: esAdmin
+            ? obtenerLista(resultados[2], ['ventas', 'data']).length
+            : null,
+          usuarios: esAdmin
+            ? obtenerLista(resultados[3], ['usuarios', 'data']).length
+            : null,
+        })
+      } catch (err) {
+        setError(err.message || 'No se pudieron cargar las estadísticas.')
+      }
+    }
+
+    cargarEstadisticas()
+  }, [esAdmin])
 
   const cerrar = () => {
     cerrarSesion()
@@ -14,10 +77,45 @@ function Dashboard() {
   const menu = [
     { nombre: 'Dashboard', icono: '▦', ruta: '/dashboard' },
     { nombre: 'Productos', icono: '▣', ruta: '/productos' },
+    { nombre: 'Stock bajo', icono: '⚠', ruta: '/stock-bajo' },
     { nombre: 'Entradas', icono: '↓', ruta: '/entradas' },
     { nombre: 'Ventas', icono: '🛒', ruta: '/ventas' },
-    { nombre: 'Historial', icono: '◷', ruta: '/historial' },
-    { nombre: 'Usuarios', icono: '♙', ruta: '/usuarios' },
+    ...(esAdmin ? [{ nombre: 'Usuarios', icono: '♙', ruta: '/usuarios' }] : []),
+  ]
+
+  const tarjetas = [
+    {
+      titulo: 'Productos registrados',
+      valor: estadisticas.productos,
+      descripcion: 'Inventario general',
+      icono: '▣',
+      color: 'blue',
+    },
+    {
+      titulo: 'Stock bajo',
+      valor: estadisticas.stockBajo,
+      descripcion: 'Requieren atención',
+      icono: '⚠',
+      color: 'orange',
+    },
+    ...(esAdmin
+      ? [
+          {
+            titulo: 'Ventas realizadas',
+            valor: estadisticas.ventas,
+            descripcion: 'Actividad comercial',
+            icono: '↗',
+            color: 'green',
+          },
+          {
+            titulo: 'Usuarios registrados',
+            valor: estadisticas.usuarios,
+            descripcion: 'Personal del sistema',
+            icono: '♙',
+            color: 'purple',
+          },
+        ]
+      : []),
   ]
 
   return (
@@ -82,42 +180,23 @@ function Dashboard() {
           <div className="welcome-decoration">📦</div>
         </section>
 
+        {error && <p role="alert">{error}</p>}
+
         <section className="dashboard-stats">
-          <article className="stat-card">
-            <div className="stat-icon blue">▣</div>
-            <div>
-              <span>Productos registrados</span>
-              <h3>--</h3>
-              <small>Inventario general</small>
-            </div>
-          </article>
-
-          <article className="stat-card">
-            <div className="stat-icon orange">⚠</div>
-            <div>
-              <span>Stock bajo</span>
-              <h3>--</h3>
-              <small>Requieren atención</small>
-            </div>
-          </article>
-
-          <article className="stat-card">
-            <div className="stat-icon green">↗</div>
-            <div>
-              <span>Ventas realizadas</span>
-              <h3>--</h3>
-              <small>Actividad comercial</small>
-            </div>
-          </article>
-
-          <article className="stat-card">
-            <div className="stat-icon purple">♙</div>
-            <div>
-              <span>Usuarios registrados</span>
-              <h3>--</h3>
-              <small>Personal del sistema</small>
-            </div>
-          </article>
+          {tarjetas.map((tarjeta) => (
+            <article className="stat-card" key={tarjeta.titulo}>
+              <div className={`stat-icon ${tarjeta.color}`}>
+                {tarjeta.icono}
+              </div>
+              <div>
+                <span>{tarjeta.titulo}</span>
+                <h3>
+                  {tarjeta.valor === null ? '...' : tarjeta.valor ?? '--'}
+                </h3>
+                <small>{tarjeta.descripcion}</small>
+              </div>
+            </article>
+          ))}
         </section>
 
         <section className="dashboard-content">
