@@ -1,13 +1,31 @@
 
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './Login.css'
+import { iniciarSesion } from '../services/authService'
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false)
+  const [identificador, setIdentificador] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
 
-  const handleSubmit = (event) => {
+  const navigate = useNavigate()
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    alert('La autenticación se conectará próximamente.')
+    setError('')
+    setCargando(true)
+
+    try {
+      await iniciarSesion(identificador, password)
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message || 'Error al iniciar sesión')
+    } finally {
+      setCargando(false)
+    }
   }
 
   return (
@@ -17,7 +35,6 @@ function Login() {
           <span className="brand-icon">T</span>
           TECHNOVA
         </a>
-
         <span className="system-label">
           SISTEMA DE GESTIÓN DE INVENTARIO
         </span>
@@ -31,8 +48,7 @@ function Login() {
           </span>
 
           <h1>
-            Todo tu inventario.
-            <br />
+            Todo tu inventario.<br />
             <span>En un solo lugar.</span>
           </h1>
 
@@ -47,7 +63,6 @@ function Login() {
               alt="Nova, la mascota de TECHNOVA"
               className="nova-mascot"
             />
-
             <div className="mascot-message">
               <strong>¡Hola! Soy Nova</strong>
               <span>Tu inventario, bajo control.</span>
@@ -68,25 +83,28 @@ function Login() {
 
           <form onSubmit={handleSubmit}>
             <div className="input-group">
-              <label htmlFor="usuario">Usuario</label>
+              <label htmlFor="usuario">Correo electrónico</label>
               <input
-                type="text"
+                type="email"
                 id="usuario"
-                placeholder="Ingresa tu usuario"
+                placeholder="Ingresa tu correo"
                 autoComplete="username"
+                value={identificador}
+                onChange={(e) => setIdentificador(e.target.value)}
                 required
               />
             </div>
 
             <div className="input-group">
               <label htmlFor="password">Contraseña</label>
-
               <div className="password-wrapper">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   placeholder="Ingresa tu contraseña"
                   autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required
                 />
 
@@ -94,20 +112,26 @@ function Login() {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword
-                      ? 'Ocultar contraseña'
-                      : 'Mostrar contraseña'
-                  }
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
                   {showPassword ? 'Ocultar' : 'Mostrar'}
                 </button>
               </div>
             </div>
 
-            <button type="submit" className="login-button">
-              Iniciar sesión
-              <span>→</span>
+            {error && (
+              <p className="login-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="login-button"
+              disabled={cargando}
+            >
+              {cargando ? 'Ingresando...' : 'Iniciar sesión'}
+              {!cargando && <span>→</span>}
             </button>
           </form>
 
