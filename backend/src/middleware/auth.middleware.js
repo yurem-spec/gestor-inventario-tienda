@@ -91,4 +91,6 @@ const verificarToken = async (req, res, next) => {
     }
 };
 
+// Permitir importación nombrada y por defecto
+export { verificarToken };
 export default verificarToken;

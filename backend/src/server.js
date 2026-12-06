@@ -7,6 +7,9 @@ import dotenv from 'dotenv';
 import usuarioRoutes from './routes/usuario.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import ventaRoutes from './routes/venta.routes.js';
+import categoriaRoutes from './routes/categoria.routes.js';
+import productoRoutes from './routes/producto.routes.js';
+import entradaRoutes from './routes/entrada.routes.js';
 
 dotenv.config();
 
@@ -27,6 +30,9 @@ app.get('/', (req, res) => {
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/ventas', ventaRoutes);
+app.use('/api/categorias', categoriaRoutes);
+app.use('/api/productos', productoRoutes);
+app.use('/api/entradas', entradaRoutes);
 
 // Ruta para endpoints no encontrados
 app.use((req, res) => {

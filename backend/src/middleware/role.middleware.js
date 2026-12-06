@@ -2,14 +2,12 @@
 const verificarRol = (...rolesPermitidos) => {
     return (req, res, next) => {
         try {
-            // Verificar que exista un usuario autenticado
             if (!req.usuario) {
                 return res.status(401).json({
                     mensaje: 'Usuario no autenticado'
                 });
             }
 
-            // Verificar que el rol esté permitido
             if (!rolesPermitidos.includes(req.usuario.rol_id)) {
                 return res.status(403).json({
                     mensaje: 'No tienes permisos para realizar esta accion'
@@ -26,4 +24,6 @@ const verificarRol = (...rolesPermitidos) => {
     };
 };
 
+// Permite importar como exportación nombrada o por defecto
+export { verificarRol };
 export default verificarRol;
