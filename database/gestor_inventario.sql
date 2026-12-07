@@ -34,8 +34,22 @@ CREATE TABLE `categorias` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `detalle_entradas`
 --
+-- Initial data for table `categorias`
+--
+
+INSERT INTO `categorias` (`nombre`, `descripcion`, `estado`) VALUES
+('Procesadores', 'Procesadores para computadoras', 'activo'),
+('Tarjetas gráficas', 'Tarjetas de video y GPU', 'activo'),
+('Memorias RAM', 'Memorias RAM para PC', 'activo'),
+('Almacenamiento', 'Discos SSD y HDD', 'activo'),
+('Placas madre', 'Placas base para computadoras', 'activo'),
+('Fuentes de poder', 'Fuentes de alimentación para PC', 'activo'),
+('Gabinetes', 'Gabinetes y chasis para PC', 'activo'),
+('Periféricos', 'Teclados, ratones y accesorios', 'activo');
+
+--
+-- Table structure for table `detalle_entradas`
 
 DROP TABLE IF EXISTS `detalle_entradas`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
